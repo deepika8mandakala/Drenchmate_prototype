@@ -11,6 +11,17 @@ export interface SoakingResult {
   explanation: string;
 }
 
+export interface BatchSoakingSummary {
+  batchMinHours: number;
+  batchMaxHours: number;
+  driverSeedId: string;
+  driverSeedName: string;
+}
+
+function toHours(value: number, unit: "minutes" | "hours"): number {
+  return unit === "hours" ? value : value / 60;
+}
+
 export function calculateSoaking(seedIds: string[]): SoakingResult[] {
   const results: SoakingResult[] = [];
   const seen = new Set<string>();
@@ -35,6 +46,33 @@ export function calculateSoaking(seedIds: string[]): SoakingResult[] {
     });
   }
   return results.sort((a, b) => (a.unit === "hours" ? (b.unit === "minutes" ? 1 : a.timeMax - b.timeMax) : (b.unit === "hours" ? -1 : a.timeMax - b.timeMax)));
+}
+
+export function summarizeBatchSoaking(results: SoakingResult[]): BatchSoakingSummary | null {
+  if (!results.length) return null;
+
+  let batchMinHours = 0;
+  let batchMaxHours = 0;
+  let driver: SoakingResult | null = null;
+
+  for (const r of results) {
+    const minH = toHours(r.timeMin, r.unit);
+    const maxH = toHours(r.timeMax, r.unit);
+    if (minH > batchMinHours) batchMinHours = minH;
+    if (maxH > batchMaxHours) {
+      batchMaxHours = maxH;
+      driver = r;
+    }
+  }
+
+  if (!driver) driver = results[0];
+
+  return {
+    batchMinHours,
+    batchMaxHours,
+    driverSeedId: driver.seedId,
+    driverSeedName: driver.seedName,
+  };
 }
 
 export interface PairingSuggestion {

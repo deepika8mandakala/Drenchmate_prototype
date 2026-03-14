@@ -3,20 +3,35 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { SEEDS } from "@/data/seeds";
-import { calculateSoaking, type SoakingResult } from "@/lib/ai-engine";
+import { calculateSoaking, summarizeBatchSoaking, type SoakingResult, type BatchSoakingSummary } from "@/lib/ai-engine";
+
+function formatBatchTime(summary: BatchSoakingSummary): string {
+  const { batchMinHours, batchMaxHours } = summary;
+  const round = (v: number) => Math.round(v * 10) / 10;
+  const min = round(batchMinHours);
+  const max = round(batchMaxHours);
+  if (Math.abs(min - max) < 0.25) {
+    return `${min.toString().replace(".0", "")} hours`;
+  }
+  return `${min.toString().replace(".0", "")}–${max.toString().replace(".0", "")} hours`;
+}
 
 export default function SoakingCalculator() {
   const [selected, setSelected] = useState<string[]>([]);
   const [results, setResults] = useState<SoakingResult[] | null>(null);
+  const [summary, setSummary] = useState<BatchSoakingSummary | null>(null);
 
   const toggle = (id: string) => {
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
     setResults(null);
+    setSummary(null);
   };
 
   const runCalculation = () => {
     if (selected.length === 0) return;
-    setResults(calculateSoaking(selected));
+    const calculated = calculateSoaking(selected);
+    setResults(calculated);
+    setSummary(summarizeBatchSoaking(calculated));
   };
 
   return (
@@ -55,7 +70,20 @@ export default function SoakingCalculator() {
             exit={{ opacity: 0, height: 0 }}
             className="mt-8 space-y-4"
           >
-            <h4 className="font-display font-semibold text-drench-green">Recommended soaking</h4>
+            {summary && (
+              <div className="rounded-xl bg-drench-green/5 border border-drench-green/30 p-4">
+                <p className="text-xs font-semibold text-drench-green uppercase tracking-wide">Batch soak time</p>
+                <p className="mt-1 text-sm text-gray-800">
+                  Soak all selected seeds together for about{" "}
+                  <span className="font-semibold text-drench-green">{formatBatchTime(summary)}</span> (determined by{" "}
+                  {summary.driverSeedName}).
+                </p>
+                <p className="mt-1 text-xs text-gray-500">
+                  We wait for the slowest seed so everything finishes safely and nutrients are fully activated.
+                </p>
+              </div>
+            )}
+            <h4 className="font-display font-semibold text-drench-green">Per-seed soaking</h4>
             <ul className="space-y-3">
               {results.map((r, i) => (
                 <motion.li
