@@ -1,0 +1,34 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #F6F2E9;
+  --foreground: #1a1a1a;
+  --drench-green: #1E7A4A;
+  --drench-cream: #F6F2E9;
+  --drench-gold: #D4AF37;
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+/* Smooth scroll */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Premium selection */
+::selection {
+  background: rgba(30, 122, 74, 0.2);
+  color: #1a1a1a;
+}
